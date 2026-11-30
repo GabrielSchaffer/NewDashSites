@@ -1,4 +1,4 @@
--- Meta 2026: 100% das imobiliárias ativas (base do CMS) com pelo menos 1 imóvel publicado no site
+-- Meta 2026: 90% das imobiliárias ativas (base do CMS) com pelo menos 1 imóvel publicado no site
 WITH cms AS (
   SELECT
     brandid,
@@ -41,6 +41,6 @@ SELECT
   COUNTIF(imoveis_no_site > 0) AS com_imovel_publicado,
   COUNTIF(imoveis_no_site = 0) AS sem_imovel_publicado,
   ROUND(SAFE_DIVIDE(COUNTIF(imoveis_no_site > 0), COUNT(*)) * 100, 1) AS pct_atingido,
-  100 AS meta_pct,
-  COUNT(*) - COUNTIF(imoveis_no_site > 0) AS faltam_para_meta
+  90 AS meta_pct,
+  GREATEST(0, CAST(CEIL(COUNT(*) * 0.9) AS INT64) - COUNTIF(imoveis_no_site > 0)) AS faltam_para_meta
 FROM base

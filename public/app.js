@@ -37,6 +37,7 @@ const GREEN = '#147A58';
 const INK = '#8E8880';
 const NAVY = '#3E4C59';
 const GOAL = 80;
+const LISTING_GOAL = 90;
 
 const panel = document.getElementById('panel');
 const generatedAt = document.getElementById('generatedAt');
@@ -55,6 +56,7 @@ const QUERY_LABELS = {
   pararam_leads: 'Imobiliárias sem leads',
   upsell_funil: 'Intenção de upgrade',
   meta_imoveis: 'Meta de imóveis publicados',
+  status_30d: 'Inadimplentes e bloqueadas há 30 dias',
 };
 
 let payload = null;
@@ -157,7 +159,8 @@ const CARD_QUERIES = {
   'Sites publicados': 'base_hoje',
   'Sites em preview': 'base_hoje',
   'Novas imobiliárias no mês': 'mensal',
-  'Situação financeira': 'base_hoje',
+  'Situação financeira': 'base_hoje,status_30d',
+  'No site e no portal': 'status_30d',
   'Novas imobiliárias por mês': 'mensal',
   'Meta de templates avançados': 'templates',
   'Leads entregues no CRM': 'mensal',
@@ -204,7 +207,7 @@ function renderVisao() {
 
   return [
     section(1, 'Como está a base hoje?', 'Sites no CMS e situação das imobiliárias', `
-      <div class="grid-4">${baseKpis(base, mensal)}</div>
+      <div class="grid-5">${baseKpis(base, mensal)}${portalKpi()}</div>
       <div class="grid-2 wide-right mt">${financeCard(finance)}${newAgenciesChart(mensal)}</div>`),
     section(2, 'Estamos batendo as metas?', 'Metas de produto 2026', `
       <div class="stack goals">${templateGoal(templates)}${publishingGoal()}</div>`),
@@ -212,8 +215,10 @@ function renderVisao() {
     section(4, 'As imobiliárias estão satisfeitas?', 'CSAT respondido no CMS · escala de 1 a 5', `<div class="grid-2">${csatGauge()}${csatLine()}</div>`),
     calcBox([
       { title: 'Base hoje', text: 'Imobiliárias ativas, sites publicados e previews são a situação atual. A variação de novas imobiliárias compara o último mês fechado com o anterior.', queries: 'base_hoje,mensal' },
+      { title: 'No site e no portal', text: 'Imobiliárias que continuam na base, com ao menos um imóvel no site e um anúncio no portal. O percentual é sobre quem continua na base, depois de tirar quem está fora de Regular hoje e tem boleto vencido há 30 dias ou mais, ainda sem pagamento.', queries: 'status_30d' },
+      { title: 'Inadimplentes e bloqueadas há 30 dias', text: 'Linha abaixo das barras de situação financeira. São as imobiliárias ativas fora de Regular hoje com boleto vencido há 30 dias ou mais, ainda sem pagamento. Boletos cancelados, estornados, baixados ou substituídos não entram.', queries: 'status_30d' },
       { title: 'Templates avançados', text: 'Avançado é todo template que não começa com Essencial. Desconhecido entra como Avançado 03. A meta é 80%.', queries: 'templates' },
-      { title: 'Meta de imóveis publicados', text: 'Imobiliárias ativas no CMS (com site publicado, sem excluídos e sem previews) que têm ao menos um imóvel de venda ou locação no site, sobre o total de ativas. A meta é 100%.', queries: 'meta_imoveis' },
+      { title: 'Meta de imóveis publicados', text: 'Imobiliárias ativas no CMS (com site publicado, sem excluídos e sem previews) que têm ao menos um imóvel de venda ou locação no site, sobre o total de ativas. A meta é 90%.', queries: 'meta_imoveis' },
       { title: 'Conversão do trimestre', text: 'Cliques de contato ÷ visitantes do trimestre.', queries: 'mensal' },
       { title: 'CSAT', text: 'Nota média de 1 a 5. Satisfeitos são as notas 4 e 5.', queries: 'csat_mensal' },    ]),
   ].join('');
@@ -235,6 +240,16 @@ function baseKpis(base, mensal) {
     <article class="card kpi"><h3>Novas imobiliárias no mês</h3><div class="kpi-value"><strong>${formatInt(closed?.novas_imobiliarias)}</strong>${deltaBadge(num(closed?.novas_imobiliarias), before ? num(before.novas_imobiliarias) : null, { plain: true })}</div><p class="kpi-foot">${escapeHtml(monthLabel(closed?.mes || ''))} vs mês anterior${novasNow != null ? ` · <b>${formatInt(novasNow)}</b> até agora em ${escapeHtml(monthLabel(partial.mes))}` : ''}</p></article>`;
 }
 
+function portalKpi() {
+  const title = 'Imobiliárias no Portal Loft';
+  const row = rowsOf('status_30d')?.[0];
+  if (!row) return emptyCard(title, 'Imóvel no site e anúncio no portal');
+  const kept = num(row.base_em_dia);
+  const onBoth = num(row.em_dia_site_e_portal);
+  const pct = row.pct_site_e_portal != null ? num(row.pct_site_e_portal) : share(onBoth, kept);
+  return `<article class="card kpi"><h3>${title}</h3><div class="kpi-value"><strong>${formatInt(onBoth)}</strong></div><p class="kpi-foot"><b>${formatPct(pct)}</b> das ${formatInt(kept)}  que estão com status Regular na base.</p></article>`;
+}
+
 function financeCard(finance) {
   if (!finance) return emptyCard('Situação financeira', 'Imobiliárias ativas com site');
   const rows = [
@@ -243,10 +258,22 @@ function financeCard(finance) {
     { label: 'Bloqueado', value: finance.bloqueado, color: '#E7A090' },
   ];
   const total = rows.reduce((sum, row) => sum + num(row.value), 0);
-  return card('Situação financeira', `${formatInt(finance.ativas ?? total)} imobiliárias ativas com site`, horizontalBars(rows.map((row) => ({
-    ...row,
-    valueHtml: pair(formatInt(row.value), formatShare(row.value, finance.ativas)),
-  })), { thick: true, max: finance.ativas || total }));
+  return card('Situação financeira', `${formatInt(finance.ativas ?? total)} imobiliárias ativas com site`, `
+    ${horizontalBars(rows.map((row) => ({
+      ...row,
+      valueHtml: pair(formatInt(row.value), formatShare(row.value, finance.ativas)),
+    })), { thick: true, max: finance.ativas || total })}
+    ${overdueLine()}`);
+}
+
+function overdueLine() {
+  const row = rowsOf('status_30d')?.[0];
+  if (!row) return '';
+  const delinquent = num(row.removidas_inadimplente);
+  const blocked = num(row.removidas_bloqueado);
+  const other = Math.max(num(row.removidas_30d) - delinquent - blocked, 0);
+  const extra = other > 0 ? ` · Outro status <b>${formatInt(other)}</b>` : '';
+  return `<p class="finance-cut">Há 30 dias ou mais, com boleto vencido e sem pagamento · Inadimplente <b>${formatInt(delinquent)}</b> · Bloqueado <b>${formatInt(blocked)}</b>${extra}</p>`;
 }
 
 function newAgenciesChart(mensal) {
@@ -278,7 +305,7 @@ function templateGoal(rows) {
     valueHtml: pair(formatInt(groups.buckets[label]), `· ${formatPct(share(groups.buckets[label], groups.total))}`),
   }));
   return `<article class="card">
-    <div class="badge-row"><div><h3>Meta de templates avançados</h3><p class="card-note">Levar 80% da base de sites para Avançado 01, 02 ou 03</p></div><span class="pill ${onTrack ? 'pill-muted' : 'pill-risk'}">${onTrack ? 'Na meta' : 'Em risco'}</span></div>
+    <div class="badge-row"><div><h3>Meta de templates avançados</h3><p class="card-note">Levar 80% da base de sites para Avançado 01, 02 ou 03</p></div><span class="pill ${onTrack ? 'pill-ok' : 'pill-risk'}">${onTrack ? 'Na meta' : 'Em risco'}</span></div>
     <div class="goal-head" style="margin-top:16px">
       <div><div class="goal-kicker">Em avançados hoje</div><strong>${formatPct(groups.pct)}</strong><em><b>${formatInt(groups.advanced)}</b> de ${formatInt(groups.total)} sites</em></div>
       <div class="side"><div class="goal-kicker">Meta</div><strong>${GOAL}%</strong><em>${formatInt(goalSites)} sites</em></div>
@@ -294,7 +321,7 @@ function templateGoal(rows) {
 
 function publishingGoal() {
   const title = 'Meta de imóveis publicados';
-  const note = 'Levar 100% das imobiliárias ativas a ter ao menos 1 imóvel publicado no site';
+  const note = 'Levar 90% das imobiliárias ativas a ter ao menos 1 imóvel publicado no site';
   const goal = rowsOf('meta_imoveis')?.[0];
   if (!goal) {
     return `<article class="card" data-queries="meta_imoveis" data-title="${title}">
@@ -305,7 +332,8 @@ function publishingGoal() {
   const withListings = num(goal.com_imovel_publicado);
   const without = num(goal.sem_imovel_publicado);
   const universe = num(goal.imobiliarias_ativas);
-  const target = num(goal.meta_pct) || 100;
+  const target = LISTING_GOAL;
+  const goalAgencies = Math.ceil((target / 100) * universe);
   const pct = goal.pct_atingido != null ? num(goal.pct_atingido) : share(withListings, universe);
   const onTrack = pct != null && pct >= target;
   const figure = (label, value, color) => `<div class="fin-figure" style="--tone:${color}"${tipAttr(label, [
@@ -316,12 +344,12 @@ function publishingGoal() {
     <strong>${formatInt(value)}</strong>
   </div>`;
   return `<article class="card" data-queries="meta_imoveis" data-title="${title}">
-    <div class="badge-row"><div><h3>${title}</h3><p class="card-note">${note}</p></div><span class="pill ${onTrack ? 'pill-muted' : 'pill-risk'}">${onTrack ? 'Na meta' : 'Em risco'}</span></div>
+    <div class="badge-row"><div><h3>${title}</h3><p class="card-note">${note}</p></div><span class="pill ${onTrack ? 'pill-ok' : 'pill-risk'}">${onTrack ? 'Na meta' : 'Em risco'}</span></div>
     <div class="goal-head" style="margin-top:16px">
       <div><div class="goal-kicker">Com imóvel publicado hoje</div><strong>${formatPct(pct)}</strong><em>das imobiliárias ativas</em></div>
-      <div class="side"><div class="goal-kicker">Meta</div><strong>${target}%</strong><em>${formatInt(universe)} imobiliárias</em></div>
+      <div class="side"><div class="goal-kicker">Meta</div><strong>${target}%</strong><em>${formatInt(goalAgencies)} imobiliárias</em></div>
     </div>
-    <div class="track"><span style="width:${Math.min(pct || 0, 100).toFixed(1)}%"></span><i class="tick" style="left:calc(100% - 2px)"></i></div>
+    <div class="track"><span style="width:${Math.min(pct || 0, 100).toFixed(1)}%"></span><i class="tick" style="left:${target}%"></i></div>
     <div class="fin-figures goal-figures">
       ${figure('Com imóvel publicado', withListings, ORANGE)}
       ${figure('Sem imóvel publicado', without, '#A8A29A')}

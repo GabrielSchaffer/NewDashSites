@@ -170,6 +170,7 @@ main.wrap { padding-bottom: 40px; }
 
 .pill { display: inline-flex; align-items: center; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .pill-risk { background: #FCEBC7; color: #9A6A0B; }
+.pill-ok { background: var(--green-soft); color: var(--green); }
 .pill-test { background: #F8EFCF; color: #8A6414; }
 .pill-muted { background: #F3F0EC; color: #6F6A64; }
 
@@ -207,6 +208,8 @@ main.wrap { padding-bottom: 40px; }
 .hbars.is-thick .hbar-value { text-align: right; font-size: 14px; }
 .hbars.is-thick .hbar-value b { font-weight: 700; }
 .hbars.is-thick .hbar-value span { color: var(--muted); margin-left: 6px; }
+.finance-cut { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; line-height: 1.4; }
+.finance-cut b { color: var(--ink); font-weight: 700; }
 
 .split-stats { display: flex; justify-content: space-between; gap: 16px; align-items: flex-end; }
 .split-label { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; margin-bottom: 4px; }

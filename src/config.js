@@ -13,6 +13,7 @@ export const QUERY_NAMES = [
   'pararam_leads',
   'upsell_funil',
   'meta_imoveis',
+  'status_30d',
 ];
 
 export const config = {
