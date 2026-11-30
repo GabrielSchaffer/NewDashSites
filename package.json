@@ -1,0 +1,19 @@
+{
+  "name": "painel-loft-sites",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Loft Sites dashboard API. Reads BigQuery and serves the last saved snapshot.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node --watch-path=./src --watch src/server.js",
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@google-cloud/bigquery": "^8.1.1",
+    "express": "^4.21.2"
+  }
+}

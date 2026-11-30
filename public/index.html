@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Painel de Dashboard · Loft Sites</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img class="logo" src="/logo.svg" alt="Loft">
+      <span class="brand-rule"></span>
+      <h1>Painel de Dashboard · Loft Sites</h1>
+    </div>
+    <div class="top-actions">
+      <p id="generatedAt">Carregando…</p>
+      <button type="button" id="runQueries" class="btn-run">Rodar consultas</button>
+      <div class="theme-switch">
+      <button type="button" id="themeLight" class="theme-btn" aria-pressed="true" aria-label="Tema claro">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.1 5.1l1.6 1.6M17.3 17.3l1.6 1.6M18.9 5.1l-1.6 1.6M6.7 17.3l-1.6 1.6" stroke-linecap="round"></path></svg>
+      </button>
+      <button type="button" id="themeDark" class="theme-btn" aria-pressed="false" aria-label="Tema escuro">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M16.5 13.2A6.2 6.2 0 0 1 10.6 5 6.4 6.4 0 1 0 16.5 13.2z" stroke-linejoin="round"></path></svg>
+      </button>
+      </div>
+    </div>
+  </header>
+
+  <p id="runStatus" class="run-status wrap" hidden></p>
+  <nav class="tabs wrap" role="tablist" aria-label="Seções do painel">
+    <button type="button" role="tab" aria-selected="true" data-tab="visao">Visão geral</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="trafego">Tráfego</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="leads">Leads</button>
+    <button type="button" role="tab" aria-selected="false" data-tab="portfolio">Portfólio</button>
+  </nav>
+  <main id="panel" class="wrap" role="tabpanel"><p class="empty">Carregando…</p></main>
+
+  <div id="queryModal" class="modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="queryTitle">
+      <div class="modal-head">
+        <div>
+          <div class="modal-kicker">Query</div>
+          <h3 id="queryTitle"></h3>
+        </div>
+        <button type="button" class="modal-close" data-close="query" aria-label="Fechar">×</button>
+      </div>
+      <div id="queryBody"></div>
+    </div>
+  </div>
+
+  <div id="runOverlay" class="run-overlay" hidden>
+    <div class="run-card" role="dialog" aria-modal="true" aria-labelledby="runTitle">
+      <div class="run-badge" aria-hidden="true"></div>
+      <h3 id="runTitle">Rodando as consultas</h3>
+      <p id="runNote" class="run-note">Pode levar alguns minutos.</p>
+      <ul id="runSteps" class="run-steps"></ul>
+      <button type="button" class="btn-primary" id="runClose" data-close="run" hidden>Fechar</button>
+    </div>
+  </div>
+
+  <div id="confirmModal" class="modal" hidden>
+    <div class="modal-card narrow" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <div class="modal-head">
+        <h3 id="confirmTitle">Rodar as consultas?</h3>
+        <button type="button" class="modal-close" data-close="confirm" aria-label="Fechar">×</button>
+      </div>
+      <p class="modal-text">Isso lê de novo todas as consultas no BigQuery e substitui o resultado guardado. Pode levar alguns minutos.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost" data-close="confirm">Cancelar</button>
+        <button type="button" class="btn-primary" id="confirmRun">Rodar consultas</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
