@@ -2,7 +2,7 @@ import express from 'express';
 import { config, QUERY_NAMES } from './config.js';
 import { log } from './logger.js';
 import { loadQueryCatalog } from './queryCatalog.js';
-import { createFileStore } from './store.js';
+import { createSnapshotStore } from './store.js';
 import { createBigQueryRunner } from './bigquery.js';
 import { createRefreshService } from './refresh.js';
 
@@ -31,7 +31,7 @@ export function buildPayload({ snapshot, sqlByName, emAndamento, andamento = nul
 
 export async function createApp() {
   const sqlByName = await loadQueryCatalog(config.sqlDir);
-  const store = createFileStore(config.cachePath);
+  const store = createSnapshotStore({ cachePath: config.cachePath });
   await store.load();
 
   const runner = createBigQueryRunner({
@@ -65,13 +65,19 @@ export async function createApp() {
     res.json({ status: 'ok' });
   });
 
-  app.get('/api/dados', (_req, res) => {
-    res.json(buildPayload({
-      snapshot: store.get(),
-      sqlByName,
-      emAndamento: refresh.isRunning(),
-      andamento: refresh.progress(),
-    }));
+  app.get('/api/dados', async (_req, res) => {
+    try {
+      if (!refresh.isRunning()) await store.load({ quiet: true });
+      res.json(buildPayload({
+        snapshot: store.get(),
+        sqlByName,
+        emAndamento: refresh.isRunning(),
+        andamento: refresh.progress(),
+      }));
+    } catch (error) {
+      log('error', 'Failed to read dashboard data', { error: error.message });
+      res.status(500).json({ status: 'erro', mensagem: error.message });
+    }
   });
 
   app.post('/api/atualizar', async (_req, res) => {
@@ -110,10 +116,13 @@ export async function createApp() {
   return { app, sqlByName };
 }
 
-const isDirectRun = process.argv[1] && process.argv[1].endsWith('server.js');
+const { app } = await createApp();
+
+export default app;
+
+const isDirectRun = !process.env.VERCEL && process.argv[1] && process.argv[1].endsWith('server.js');
 
 if (isDirectRun) {
-  const { app } = await createApp();
   const server = app.listen(config.port, () => {
     log('info', 'Server listening', {
       port: config.port,

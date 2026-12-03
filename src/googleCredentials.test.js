@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { parseServiceAccount, readServiceAccount } from './googleCredentials.js';
+
+const account = {
+  client_email: 'painel@example.iam.gserviceaccount.com',
+  private_key: '-----BEGIN PRIVATE KEY-----\\nline\\n-----END PRIVATE KEY-----\\n',
+};
+
+test('service account JSON accepts escaped newlines in the private key', () => {
+  const parsed = parseServiceAccount(JSON.stringify(account));
+  assert.equal(parsed.client_email, account.client_email);
+  assert.equal(parsed.private_key.includes('\n'), true);
+  assert.equal(parsed.private_key.includes('\\n'), false);
+});
+
+test('service account can be base64 or stored in GOOGLE_APPLICATION_CREDENTIALS', () => {
+  const encoded = Buffer.from(JSON.stringify(account)).toString('base64');
+  assert.equal(parseServiceAccount(encoded).client_email, account.client_email);
+  const fromEnv = readServiceAccount({
+    GOOGLE_APPLICATION_CREDENTIALS: JSON.stringify(account),
+  });
+  assert.equal(fromEnv.client_email, account.client_email);
+  assert.equal(readServiceAccount({ GOOGLE_APPLICATION_CREDENTIALS: '/var/secrets/key.json' }), null);
+});

@@ -1,4 +1,5 @@
 import { BigQuery } from '@google-cloud/bigquery';
+import { readServiceAccount } from './googleCredentials.js';
 import { log } from './logger.js';
 
 function normalizeValue(value) {
@@ -19,8 +20,17 @@ function normalizeValue(value) {
   return value;
 }
 
-export function createBigQueryRunner({ billingProject, location }) {
-  const client = new BigQuery({ projectId: billingProject });
+export function createBigQueryRunner({ billingProject, location, credentials = readServiceAccount() }) {
+  const client = new BigQuery({
+    projectId: billingProject,
+    ...(credentials ? { credentials } : {}),
+  });
+  if (credentials?.client_email) {
+    log('info', 'BigQuery using service account', {
+      clientEmail: credentials.client_email,
+      billingProject,
+    });
+  }
 
   return {
     async run(name, sql) {
