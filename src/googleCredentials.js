@@ -73,11 +73,20 @@ export function parseServiceAccount(raw) {
   if (!text.startsWith('{')) return null;
 
   const parsed = parseJsonObject(text);
-  if (!parsed || typeof parsed.client_email !== 'string' || typeof parsed.private_key !== 'string') {
-    return null;
+  if (!parsed) return null;
+  if (typeof parsed.client_email === 'string' && typeof parsed.private_key === 'string') {
+    parsed.private_key = parsed.private_key.replace(/\\n/g, '\n');
+    return parsed;
   }
-  parsed.private_key = parsed.private_key.replace(/\\n/g, '\n');
-  return parsed;
+  if (
+    parsed.type === 'authorized_user'
+    && typeof parsed.client_id === 'string'
+    && typeof parsed.client_secret === 'string'
+    && typeof parsed.refresh_token === 'string'
+  ) {
+    return parsed;
+  }
+  return null;
 }
 
 function relevantEnvNames(env) {

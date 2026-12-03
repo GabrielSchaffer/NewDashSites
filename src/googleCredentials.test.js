@@ -27,6 +27,17 @@ line
   assert.match(parsed.private_key, /^-----BEGIN PRIVATE KEY-----\nline\n-----END PRIVATE KEY-----\n$/);
 });
 
+test('gcloud user credential JSON is accepted', () => {
+  const parsed = parseServiceAccount(JSON.stringify({
+    type: 'authorized_user',
+    client_id: 'client.apps.googleusercontent.com',
+    client_secret: 'secret',
+    refresh_token: 'token',
+  }));
+  assert.equal(parsed.type, 'authorized_user');
+  assert.equal(parsed.refresh_token, 'token');
+});
+
 test('any variable that holds the service account JSON is accepted', () => {
   const parsed = readServiceAccount({
     CHAVE_BIGQUERY: JSON.stringify(account),

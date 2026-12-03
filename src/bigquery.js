@@ -30,6 +30,8 @@ export function createBigQueryRunner({ billingProject, location, credentials = r
       clientEmail: credentials.client_email,
       billingProject,
     });
+  } else if (credentials?.type === 'authorized_user') {
+    log('info', 'BigQuery using the signed-in user credential', { billingProject });
   }
 
   return {
