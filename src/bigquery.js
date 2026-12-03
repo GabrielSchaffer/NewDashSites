@@ -1,5 +1,5 @@
 import { BigQuery } from '@google-cloud/bigquery';
-import { readServiceAccount } from './googleCredentials.js';
+import { missingCredentialMessage, readServiceAccount } from './googleCredentials.js';
 import { log } from './logger.js';
 
 function normalizeValue(value) {
@@ -34,6 +34,9 @@ export function createBigQueryRunner({ billingProject, location, credentials = r
 
   return {
     async run(name, sql) {
+      if (!credentials && process.env.VERCEL) {
+        throw new Error(missingCredentialMessage());
+      }
       const startedAt = Date.now();
       const [job] = await client.createQueryJob({
         query: sql,

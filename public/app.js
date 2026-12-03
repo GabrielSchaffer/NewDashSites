@@ -873,6 +873,9 @@ function friendlyRunError(body) {
   if (/permission|access denied|403/i.test(raw)) {
     return `Não deu para atualizar: a conta de serviço não tem permissão para ler uma das tabelas${body?.consulta ? ` (consulta ${body.consulta})` : ''}. ${kept}`;
   }
+  if (raw.includes('GOOGLE_SERVICE_ACCOUNT_JSON')) {
+    return `Não deu para atualizar: ${raw} ${kept}`;
+  }
   if (/credential|authenticat|401/i.test(raw)) {
     return `Não deu para atualizar: as credenciais do BigQuery não foram encontradas ou expiraram. ${kept}`;
   }

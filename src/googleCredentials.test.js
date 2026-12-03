@@ -14,6 +14,26 @@ test('service account JSON accepts escaped newlines in the private key', () => {
   assert.equal(parsed.private_key.includes('\\n'), false);
 });
 
+test('service account JSON keeps a private key that was pasted with real line breaks', () => {
+  const raw = `{
+    "client_email": "painel@example.iam.gserviceaccount.com",
+    "private_key": "-----BEGIN PRIVATE KEY-----
+line
+-----END PRIVATE KEY-----
+"
+  }`;
+  const parsed = parseServiceAccount(raw);
+  assert.equal(parsed.client_email, 'painel@example.iam.gserviceaccount.com');
+  assert.match(parsed.private_key, /^-----BEGIN PRIVATE KEY-----\nline\n-----END PRIVATE KEY-----\n$/);
+});
+
+test('any variable that holds the service account JSON is accepted', () => {
+  const parsed = readServiceAccount({
+    CHAVE_BIGQUERY: JSON.stringify(account),
+  });
+  assert.equal(parsed.client_email, account.client_email);
+});
+
 test('service account can be base64 or stored in GOOGLE_APPLICATION_CREDENTIALS', () => {
   const encoded = Buffer.from(JSON.stringify(account)).toString('base64');
   assert.equal(parseServiceAccount(encoded).client_email, account.client_email);
